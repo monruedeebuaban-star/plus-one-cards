@@ -159,9 +159,13 @@ tr.innerHTML=order.map(id=>{const c=byId[id];return `<button type="button" class
 build();
 
 let ac=null,muted=ls.get("p1-mute",false);
-const audio=()=>{if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch{}}if(ac&&ac.state==="suspended")ac.resume().catch(()=>{});return ac};
-addEventListener("pointerdown",audio,{passive:true});addEventListener("keydown",audio);
-const live=()=>ac&&!muted&&ac.state==="running";
+try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch{}
+const audio=()=>{
+  if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,22050);s.connect(ac.destination);s.start(0)}catch{}}
+  if(ac&&ac.state!=="running")ac.resume().catch(()=>{});
+  return ac};
+for(const ev of["pointerdown","touchend","click","keydown"])addEventListener(ev,audio,{passive:true,capture:true});
+const live=()=>{audio();return ac&&!muted&&ac.state!=="closed"};
 function tone(f,d,type,vol,when=0,to){if(!live())return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.03)}
 function whoosh(when=0,d=.4){if(!live())return;const t=ac.currentTime+when,len=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,len,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<len;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type="bandpass";f.Q.value=1.2;f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(3200,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+d*.35);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f).connect(g).connect(ac.destination);s.start(t)}
 let lastTick=0;
