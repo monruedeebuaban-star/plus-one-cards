@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plus One Cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Kanit:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--y:#f7e214;--n:#0e2a47;--w:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--y);color:var(--n);font:16px/1.5 Kanit,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;justify-content:space-between;padding:clamp(20px,4vw,44px) max(5vw,16px) 0}
+h1{font:400 clamp(48px,9vw,104px)/.86 Anton,sans-serif;margin:0;text-transform:uppercase}
+h1 span{display:block;color:var(--w)}
+.side{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#count{font:600 16px Kanit,sans-serif;margin-inline-end:6px}
+button{font:600 17px/1 Kanit,sans-serif;min-height:48px;padding:0 24px;border-radius:999px;border:2px solid var(--n);cursor:pointer;background:transparent;color:var(--n)}
+.pri{background:var(--n);color:var(--y)}
+.arr{width:48px;padding:0;font-size:24px}
+:focus-visible{outline:3px solid var(--n);outline-offset:3px}
+#track{flex:1;display:flex;align-items:center;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:34px max(5vw,16px) 40px;scroll-padding-inline:max(5vw,16px);scrollbar-width:thin}
+.tc{flex:none;scroll-snap-align:center;width:clamp(180px,46vw,240px);aspect-ratio:7/12;padding:0;border:0;border-radius:16px;background:none;perspective:1000px;transition:transform .25s}
+.tc:not(.taken):hover{transform:translateY(-8px) rotate(-1.5deg)}
+.tc.pick{transform:translateY(-18px) scale(1.05)}
+.inner{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.3,1)}
+.tc.taken .inner{transform:rotateY(180deg)}
+.back,.face{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 10px 22px rgba(14,42,71,.28)}
+.back{background:var(--n);color:var(--y);padding:12px}
+.back::before{content:"";position:absolute;inset:9px;border:2px solid var(--y);border-radius:10px}
+.back::after{content:"";position:absolute;inset:15px;border:1px solid rgba(247,226,20,.45);border-radius:7px}
+.rn{font:400 22px/1 Anton,sans-serif;letter-spacing:1px;margin-top:16px;position:relative}
+.em{margin:auto 0;font:400 clamp(64px,13vw,88px)/1 Anton,sans-serif;position:relative;display:grid;place-items:center;width:62%;aspect-ratio:1;border-radius:50%;border:2px solid var(--y)}
+.dots{position:relative;letter-spacing:6px;font-size:13px}
+.bt{font:400 18px/1 Anton,sans-serif;letter-spacing:2px;margin:6px 0 18px;position:relative}
+.face{background:var(--w);color:var(--n);transform:rotateY(180deg);padding:18px 16px;border:3px solid var(--n)}
+.face .rn{margin-top:4px}
+.face .em2{font:400 30px/1 Anton,sans-serif;margin-bottom:6px}
+.fq{font:600 clamp(17px,4.4vw,20px)/1.45 Kanit,sans-serif;margin:auto 0}
+.fl{width:40%;border-top:2px solid var(--n);margin:0 auto 8px}
+#note{padding:0 max(5vw,16px) 8px;font-size:14px;min-height:1.5em;text-align:center}
+footer{display:flex;justify-content:center;padding:0 16px max(28px,env(safe-area-inset-bottom,0px))}
+#reset{min-width:160px}
+@media(prefers-reduced-motion:reduce){.inner,.tc{transition:none}}
+#gate{position:fixed;inset:0;z-index:9;background:var(--y);display:grid;place-items:center;padding:24px}
+#gate form{display:grid;gap:14px;width:min(340px,100%);text-align:center}
+#gate h2{font:400 56px/.9 Anton,sans-serif;margin:0 0 8px;text-transform:uppercase}
+#gate h2 span{display:block;color:var(--w)}
+#gate input{font:16px Kanit,sans-serif;min-height:48px;padding:0 16px;border-radius:999px;border:2px solid var(--n);background:var(--w);color:var(--n);text-align:center}
+#gerr{min-height:1.4em;font-size:14px}
+body.locked{overflow:hidden}
+</style>
+</head>
+<body class="locked">
+<div id="gate"><form id="gf" autocomplete="off">
+  <h2>Plus One<span>Cards</span></h2>
+  <input id="pw" type="password" aria-label="รหัสผ่าน" placeholder="รหัสผ่าน">
+  <button class="pri" type="submit">เข้า</button>
+  <div id="gerr" role="status"></div>
+</form></div>
+<header>
+  <h1>Plus One<span>Cards</span></h1>
+  <div class="side">
+    <span id="count">0 / 50</span>
+    <button class="arr" id="prev" type="button" aria-label="เลื่อนไปทางซ้าย">‹</button>
+    <button class="arr" id="next" type="button" aria-label="เลื่อนไปทางขวา">›</button>
+    <button class="pri" id="rand" type="button">สุ่มไพ่</button>
+    <button class="arr" id="snd" type="button" aria-pressed="true" aria-label="เสียง"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><g id="on"><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></g><g id="off" display="none"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g></svg></button>
+  </div>
+</header>
+<div id="track" tabindex="0" aria-label="ไพ่ทั้งหมด เลื่อนซ้ายขวาได้"></div>
+<div id="note" role="status"></div>
+<footer><button id="reset" type="button">รีเซ็ต</button></footer>
+
+<script>
+{
+const H="9367538f47249cebba69e6e6e8d802f0fd41957f4ea79c0b9ac2e699197e0cbf";
+const unlock=()=>{document.getElementById("gate").remove();document.body.classList.remove("locked")};
+try{if(localStorage.getItem("p1-key")===H)unlock()}catch{}
+document.getElementById("gf")?.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const v=document.getElementById("pw").value.trim().toLowerCase();
+  const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v));
+  const h=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  if(h===H){try{localStorage.setItem("p1-key",H)}catch{}unlock()}
+  else{document.getElementById("gerr").textContent="รหัสผ่านไม่ถูกต้อง";document.getElementById("pw").select()}
+});
+}
+</script>
+<script>
+{
+const C=[
+["q","ห้องน้ำที่ใกล้ที่สุดอยู่ตรงไหน"],
+["q","ระหว่างรอซ่อมเครื่อง แถวนี้มีร้านกาแฟดี ๆ แนะนำไหม"],
+["q","จากที่นี่เดินไปสยามได้ไหม ไปทาง Skywalk ยังไง"],
+["q","นักท่องเที่ยวถามว่าซื้อเครื่องที่นี่แล้วขอคืน VAT ได้ไหม"],
+["q","iPhone ที่ซื้อในไทย เอาไปใช้กับซิมประเทศฉันได้ไหม"],
+["q","ร้านเปิดถึงกี่โมง ห้างปิดกี่โมง"],
+["q","แบตจะหมดแล้ว ชาร์จตรงไหนได้บ้าง"],
+["q","BTS สถานีไหนใกล้ที่สุด แล้วไปสนามบินยังไงดี"],
+["q","ในห้างมีร้านอาหารไทยอร่อย ๆ ร้านไหนบ้าง"],
+["q","ลานหน้าห้างวันนี้มีงานอะไร"],
+["q","มุมไหนของร้านถ่ายรูปสวยที่สุด"],
+["q","มีคลาส Today at Apple เป็นภาษาอังกฤษไหม"],
+["q","ช่วยถ่ายรูปให้หน่อยได้ไหม อยากได้รูปกับร้าน"],
+["q","ผู้สูงอายุถามว่าจะส่งรูปให้หลานทาง LINE ยังไง"],
+["q","Apple Watch วัดอะไรเกี่ยวกับสุขภาพได้บ้าง"],
+["q","ปีใหม่นี้เคาท์ดาวน์หน้าห้าง ดูมุมไหนดี"],
+["q","เคสที่พนักงานใช้อยู่ซื้อที่ไหน"],
+["q","ที่จอดรถอยู่ตรงไหน ต้องประทับตราบัตรจอดไหม"],
+["q","เพลงที่เปิดในร้านตอนนี้คือเพลงอะไร"],
+["q","รุ่นนี้สีไหนขายดีที่สุด"],
+["q","แถวนี้มีที่ตัดสายนาฬิกาหรือเปลี่ยนถ่านนาฬิกาไหม"],
+["q","นักท่องเที่ยวถามว่าแลกเงินแถวนี้ที่ไหนเรตดี"],
+["q","ลูกอายุ 8 ขวบควรมี iPad ไหม แล้วตั้งเวลาใช้งานยังไง"],
+["q","ย้ายข้อมูลจาก Android มา iPhone ยากไหม ใช้เวลานานไหม"],
+["q","ส่งเครื่องซ่อมแล้ว ต้องรอนานเท่าไร ระหว่างนี้ไปไหนดี"],
+["q","ลูกค้าบอกว่าวันนี้วันเกิด มาเลือกของขวัญให้ตัวเอง"],
+["b","ลูกค้ายืนแหงนมองเพดานและถ่ายรูปโครงสร้างร้าน"],
+["b","ลูกค้ายก iPad ขึ้นมาชั่งน้ำหนักในมือ แล้วพลิกดูด้านหลัง"],
+["b","ลูกค้าเอา Apple Watch ทาบข้อมือ เทียบขนาดกับนาฬิกาที่ใส่อยู่"],
+["b","เด็กเล่นเกมบน iPad โชว์นานมาก พ่อแม่ยืนรอและดูหน้านาฬิกา"],
+["b","ลูกค้านั่งพักบนม้านั่ง ถือถุงช้อปปิ้งหลายใบ ดูเหนื่อย"],
+["b","คู่รักเซลฟี่ด้วยกันหลายรอบ แต่ยังไม่พอใจรูป"],
+["b","ลูกค้าพิมพ์ชื่อตัวเองบนเครื่องโชว์ แล้วดูฟอนต์ภาษาไทยนาน ๆ"],
+["b","ลูกค้าเปิดกล้อง ซูมถ่ายวิวนอกกระจกหน้าร้าน"],
+["b","ลูกค้าใส่ AirPods ลอง แล้วโยกหัวตามเพลง"],
+["b","ลูกค้าเดินเข้ามาเสื้อเปียกฝน"],
+["b","ลูกค้ามองหาพนักงานไปมา แต่ไม่กล้าเรียก"],
+["b","ลูกค้าถือถุงของขวัญ ดูเหมือนกำลังเลือกให้คนอื่น"],
+["b","ลูกค้าถือ iPhone สองรุ่นเทียบกัน แล้วลองใส่กระเป๋ากางเกง"],
+["b","ผู้สูงอายุถอดแว่น เอาหน้าเข้าไปใกล้จอเพื่ออ่านตัวหนังสือ"],
+["b","ลูกค้าวาดรูปบน iPad ด้วย Apple Pencil อยู่นาน"],
+["b","ลูกค้าถ่ายรูปป้ายราคาและสเปกเก็บไว้"],
+["b","ลูกค้าวิดีโอคอลกับคนที่บ้าน ถามว่าจะเอาสีไหน"],
+["b","ลูกค้าต่างชาติใช้แอปแปลภาษาคุยกับพนักงาน"],
+["b","ลูกค้านั่งดูเครื่องตัวเองที่จอแตกด้วยสีหน้ากังวล"],
+["b","ลูกค้าเข็นรถเข็นเด็กเข้ามา ลูกเริ่มงอแง"],
+["b","ลูกค้าถือแก้วกาแฟ มองหาที่วาง"],
+["b","ลูกค้าดูนาฬิกาบ่อย ๆ ท่าทางรีบ"],
+["b","กลุ่มนักเรียนเข้ามานั่งทำการบ้านและหาที่ชาร์จ"],
+["b","ลูกค้าเปิดเครื่องโชว์ไปที่แอป Maps แล้วซูมดูแถวกรุงเทพฯ"]
+];
+const roman=n=>{let s="";for(const[v,r]of[[50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]])while(n>=v){s+=r;n-=v}return s};
+const cards=C.map((c,i)=>({id:"c"+String(i+1).padStart(2,"0"),rn:roman(i+1),q:c[1]}));
+const byId=Object.fromEntries(cards.map(c=>[c.id,c]));
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let picks={},db=null,local=false,busy=false;
+const tr=$("track");
+const build=()=>{const order=cards.map(c=>c.id).sort(()=>Math.random()-.5);
+tr.innerHTML=order.map(id=>{const c=byId[id];return `<button type="button" class="tc" data-id="${c.id}" aria-label="ไพ่ใบที่ ${c.rn}"><span class="inner">`+
+  `<span class="back"><span class="rn">${c.rn}</span><span class="em">+1</span><span class="dots">◆ ◆ ◆</span><span class="bt">PLUS ONE</span></span>`+
+  `<span class="face"><span class="rn">${c.rn}</span><span class="fq">${esc(c.q)}</span><span class="fl"></span><span class="em2">+1</span></span>`+
+  `</span></button>`}).join("")};
+build();
+
+let ac=null,muted=ls.get("p1-mute",false);
+const audio=()=>{if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch{}}if(ac&&ac.state==="suspended")ac.resume().catch(()=>{});return ac};
+addEventListener("pointerdown",audio,{passive:true});addEventListener("keydown",audio);
+const live=()=>ac&&!muted&&ac.state==="running";
+function tone(f,d,type,vol,when=0,to){if(!live())return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.03)}
+function whoosh(when=0,d=.4){if(!live())return;const t=ac.currentTime+when,len=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,len,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<len;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type="bandpass";f.Q.value=1.2;f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(3200,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+d*.35);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f).connect(g).connect(ac.destination);s.start(t)}
+let lastTick=0;
+const tick=()=>{const n=performance.now();if(n-lastTick<45)return;lastTick=n;tone(2100,.03,"triangle",.07)};
+const flipSnd=()=>{whoosh(0,.35);tone(880,.5,"sine",.14,.28);tone(1320,.6,"sine",.1,.36);tone(1760,.8,"sine",.07,.44)};
+const noSnd=()=>{tone(260,.18,"square",.05);tone(200,.25,"square",.05,.12)};
+const shuffleSnd=()=>{for(let i=0;i<14;i++)tone(1500+Math.random()*900,.03,"triangle",.07,i*.045);whoosh(.6,.45)};
+const sndBtn=()=>{$("on").setAttribute("display",muted?"none":"inline");$("off").setAttribute("display",muted?"inline":"none");$("snd").setAttribute("aria-pressed",String(!muted));$("snd").setAttribute("aria-label",muted?"เปิดเสียง":"ปิดเสียง")};
+sndBtn();
+$("snd").addEventListener("click",()=>{muted=!muted;ls.set("p1-mute",muted);sndBtn();audio();tick()});
+let lastIdx=-1;
+tr.addEventListener("scroll",()=>{const w=(tr.querySelector(".tc")?.offsetWidth||200)+18,i=Math.round(tr.scrollLeft/w);if(i!==lastIdx){if(lastIdx>=0)tick();lastIdx=i}},{passive:true});
+
+const el=id=>tr.querySelector(`[data-id="${id}"]`);
+
+function paint(){
+  let n=0;
+  for(const c of cards){const t=!!picks[c.id];n+=t;const e=el(c.id);if(e.classList.contains("taken")!==t){e.classList.toggle("taken",t);e.setAttribute("aria-label",`ไพ่ใบที่ ${c.rn}${t?": "+c.q:""}`)}}
+  $("count").textContent=`${n} / 50`;
+}
+
+async function claim(id){
+  const data={by:"open",at:Date.now()};
+  if(local){picks[id]=data;ls.set("p1-local",picks);return true}
+  const ref=db.doc("picks/"+id);
+  const l=await ref.acquire({holder:Math.random().toString(36).slice(2),ttlMs:5000});
+  if(!l.acquired)return false;
+  const s=await ref.get();
+  if(s.exists&&s.data().by)return false;
+  await ref.set(data);return true;
+}
+async function open(id){
+  if(busy||picks[id])return;
+  if(!db&&!local){$("note").textContent="กำลังเชื่อมต่อ ลองอีกครั้งสักครู่";return}
+  busy=true;
+  try{
+    const ok=await claim(id);
+    if(ok){picks={...picks,[id]:{by:"open"}};paint();flipSnd();$("note").textContent=""}
+    else{noSnd();$("note").textContent="ใบนี้มีคนเปิดไปแล้ว ลองใบอื่นนะ"}
+  }catch{$("note").textContent="เปิดไพ่ไม่สำเร็จ ลองอีกครั้ง"}
+  finally{busy=false}
+}
+tr.addEventListener("click",e=>{const b=e.target.closest(".tc");if(b)open(b.dataset.id)});
+const step=d=>{const w=(tr.querySelector(".tc")?.offsetWidth||200)+18;tr.scrollBy({left:d*w*2,behavior:calm?"auto":"smooth"})};
+$("prev").addEventListener("click",()=>step(-1));
+$("next").addEventListener("click",()=>step(1));
+tr.addEventListener("keydown",e=>{if(e.target!==tr)return;if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}if(e.key==="ArrowRight"){e.preventDefault();step(1)}});
+$("rand").addEventListener("click",()=>{
+  if(busy)return;
+  const free=cards.filter(c=>!picks[c.id]);
+  if(!free.length){$("note").textContent="เปิดครบทั้ง 50 ใบแล้ว";return}
+  const id=free[Math.floor(Math.random()*free.length)].id,e=el(id);
+  e.scrollIntoView({behavior:calm?"auto":"smooth",inline:"center",block:"nearest"});
+  e.classList.add("pick");
+  setTimeout(()=>{e.classList.remove("pick");open(id)},calm?0:900);
+});
+let armed=0;
+const disarm=()=>{clearTimeout(armed);armed=0;$("reset").textContent="รีเซ็ต"};
+$("reset").addEventListener("click",async()=>{
+  if(busy)return;
+  if(!armed){armed=setTimeout(disarm,3000);$("reset").textContent="กดอีกครั้งเพื่อยืนยัน";tick();return}
+  disarm();
+  if(!db&&!local){$("note").textContent="กำลังเชื่อมต่อ ลองอีกครั้งสักครู่";return}
+  busy=true;$("note").textContent="กำลังคว่ำไพ่ทั้งหมด…";
+  try{
+    if(local){picks={};ls.set("p1-local",{})}
+    else{const s=await db.collection("picks").get();for(const d of s.docs)await db.doc("picks/"+d.id).delete();picks={}}
+    shuffleSnd();build();paint();tr.scrollTo({left:0});lastIdx=0;$("note").textContent="";
+  }catch{$("note").textContent="รีเซ็ตไม่สำเร็จ ลองอีกครั้ง"}
+  finally{busy=false}
+});
+function goLocal(){local=true;picks=ls.get("p1-local",{});paint()}
+goLocal();
+}
+</script>
+</body>
+</html>
