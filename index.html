@@ -20,7 +20,9 @@ button{font:600 17px/1 Kanit,sans-serif;min-height:48px;padding:0 24px;border-ra
 .pri{background:var(--n);color:var(--y)}
 .arr{width:48px;padding:0;font-size:24px}
 :focus-visible{outline:3px solid var(--n);outline-offset:3px}
-#track{flex:1;display:flex;align-items:center;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:34px max(5vw,16px) 40px;scroll-padding-inline:max(5vw,16px);scrollbar-width:thin}
+#track{flex:1;display:flex;align-items:center;gap:18px;overflow-x:auto;padding:34px max(5vw,16px) 40px;scrollbar-width:thin;overscroll-behavior-x:contain;cursor:grab}
+#track.drag{cursor:grabbing}#track.drag .tc{pointer-events:none}
+.tc{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 .tc{flex:none;scroll-snap-align:center;width:clamp(180px,46vw,240px);aspect-ratio:7/12;padding:0;border:0;border-radius:16px;background:none;perspective:1000px;transition:transform .25s}
 .tc:not(.taken):hover{transform:translateY(-8px) rotate(-1.5deg)}
 .tc.pick{transform:translateY(-18px) scale(1.05)}
@@ -209,6 +211,32 @@ async function open(id){
   finally{busy=false}
 }
 tr.addEventListener("click",e=>{const b=e.target.closest(".tc");if(b)open(b.dataset.id)});
+// Mouse drag with momentum (touch and trackpads already glide natively)
+let drag=null,vel=0,glideId=0,dragged=false;
+const stopGlide=()=>{cancelAnimationFrame(glideId);glideId=0};
+tr.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.button!==0)return;stopGlide();drag={x:e.clientX,s:tr.scrollLeft,lx:e.clientX,t:performance.now()};vel=0;dragged=false});
+addEventListener("pointermove",e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x;
+  if(!dragged&&Math.abs(dx)>6){dragged=true;tr.classList.add("drag")}
+  if(!dragged)return;
+  tr.scrollLeft=drag.s-dx;
+  const n=performance.now(),dt=n-drag.t;
+  if(dt>0)vel=.75*((drag.lx-e.clientX)/dt)+.25*vel;
+  drag.lx=e.clientX;drag.t=n;
+});
+addEventListener("pointerup",()=>{
+  if(!drag)return;
+  const idle=performance.now()-drag.t;drag=null;tr.classList.remove("drag");
+  if(!dragged||idle>90||calm)return;
+  let last=performance.now();
+  const glide=()=>{const n=performance.now(),dt=Math.max(0,Math.min(n-last,40));last=n;tr.scrollLeft+=vel*dt;vel*=Math.pow(.9965,dt);
+    const end=tr.scrollLeft<=0||tr.scrollLeft>=tr.scrollWidth-tr.clientWidth-1;
+    glideId=Math.abs(vel)>.02&&!end?requestAnimationFrame(glide):0};
+  glideId=requestAnimationFrame(glide);
+});
+tr.addEventListener("click",e=>{if(dragged){e.stopPropagation();dragged=false}},true);
+tr.addEventListener("wheel",stopGlide,{passive:true});
 const step=d=>{const w=(tr.querySelector(".tc")?.offsetWidth||200)+18;tr.scrollBy({left:d*w*2,behavior:calm?"auto":"smooth"})};
 $("prev").addEventListener("click",()=>step(-1));
 $("next").addEventListener("click",()=>step(1));
