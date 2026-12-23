@@ -77,7 +77,7 @@ body.locked{overflow:hidden}
 
 <script>
 {
-const H="9367538f47249cebba69e6e6e8d802f0fd41957f4ea79c0b9ac2e699197e0cbf";
+const H="c5c801165242bc1b8e668192f620043726361571760614d56762c2805959b11e";
 const unlock=()=>{document.getElementById("gate").remove();document.body.classList.remove("locked")};
 try{if(localStorage.getItem("p1-key")===H)unlock()}catch{}
 document.getElementById("gf")?.addEventListener("submit",async e=>{
